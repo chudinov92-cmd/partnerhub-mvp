@@ -5,12 +5,12 @@ import {
 } from "@my-startup/chat";
 
 export async function resolveSupportProfileId(
-  adminSb: SupabaseClient,
+  sb: SupabaseClient,
 ): Promise<string> {
   const fromEnv = getSupportProfileIdFromEnv();
   if (fromEnv) return fromEnv;
 
-  const { data, error } = await adminSb
+  const { data, error } = await sb
     .from("profiles")
     .select("id")
     .eq("auth_user_id", SUPPORT_AUTH_USER_ID)

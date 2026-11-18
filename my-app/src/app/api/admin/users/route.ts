@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@my-startup/auth";
+import { cookies } from "next/headers";
+import { createSupabaseRouteClient } from "@/lib/supabaseServer";
 import { requireMinRole } from "@/app/api/admin/_lib/requireAdmin";
 import { jsonRouteError } from "@/app/api/_lib/jsonRouteError";
 
@@ -25,8 +27,9 @@ export async function PATCH(req: Request) {
       );
     }
 
-    const adminSb = createSupabaseAdminClient();
-    const { error: updErr } = await adminSb
+    const cookieStore = await cookies();
+    const sb = createSupabaseRouteClient(cookieStore);
+    const { error: updErr } = await sb
       .from("profiles")
       .update({ is_blocked: isBlocked })
       .eq("id", profileId);
@@ -34,7 +37,7 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: updErr.message }, { status: 500 });
     }
 
-    await adminSb.from("admin_audit_log").insert({
+    await sb.from("admin_audit_log").insert({
       actor_auth_user_id: auth.authUserId,
       action: "profiles.toggle_block",
       target_type: "profile",

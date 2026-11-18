@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@my-startup/auth";
+import { cookies } from "next/headers";
+import { createSupabaseRouteClient } from "@/lib/supabaseServer";
 import { requireMinRole } from "@/app/api/admin/_lib/requireAdmin";
 import { jsonRouteError } from "@/app/api/_lib/jsonRouteError";
 
@@ -28,35 +30,36 @@ export async function GET(req: Request) {
     const toIso = new Date(`${toRaw}T23:59:59.999Z`).toISOString();
     const activeCutoff = new Date(Date.now() - 2 * 60 * 1000).toISOString();
 
-    const admin = createSupabaseAdminClient();
+    const cookieStore = await cookies();
+    const sb = createSupabaseRouteClient(cookieStore);
 
-    const { count: profilesTotal, error: ptErr } = await admin
+    const { count: profilesTotal, error: ptErr } = await sb
       .from("profiles")
       .select("id", { count: "exact", head: true });
 
-    const { count: profilesActive2m, error: paErr } = await admin
+    const { count: profilesActive2m, error: paErr } = await sb
       .from("profiles")
       .select("id", { count: "exact", head: true })
       .gte("last_seen_at", activeCutoff);
 
-    const { count: posts, error: poErr } = await admin
+    const { count: posts, error: poErr } = await sb
       .from("posts")
       .select("id", { count: "exact", head: true })
       .gte("created_at", fromIso)
       .lte("created_at", toIso);
 
-    const { count: messages, error: msErr } = await admin
+    const { count: messages, error: msErr } = await sb
       .from("messages")
       .select("id", { count: "exact", head: true })
       .gte("created_at", fromIso)
       .lte("created_at", toIso);
 
-    const { count: reportsNew, error: rnErr } = await admin
+    const { count: reportsNew, error: rnErr } = await sb
       .from("abuse_reports")
       .select("id", { count: "exact", head: true })
       .eq("status", "new");
 
-    const { count: reportsResolved, error: rrErr } = await admin
+    const { count: reportsResolved, error: rrErr } = await sb
       .from("abuse_reports")
       .select("id", { count: "exact", head: true })
       .eq("status", "resolved");

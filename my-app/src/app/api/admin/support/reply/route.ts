@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@my-startup/auth";
+import { cookies } from "next/headers";
+import { createSupabaseRouteClient } from "@/lib/supabaseServer";
 import { requireMinRole } from "@/app/api/admin/_lib/requireAdmin";
 import { resolveSupportProfileId } from "@/app/api/admin/support/_lib/supportProfile";
 import { jsonRouteError } from "@/app/api/_lib/jsonRouteError";
@@ -22,10 +24,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Ожидался chatId" }, { status: 400 });
     }
 
-    const adminSb = createSupabaseAdminClient();
-    const supportProfileId = await resolveSupportProfileId(adminSb);
+    const cookieStore = await cookies();
+    const sb = createSupabaseRouteClient(cookieStore);
+    const supportProfileId = await resolveSupportProfileId(sb);
 
-    const { data: members, error: memErr } = await adminSb
+    const { data: members, error: memErr } = await sb
       .from("chat_members")
       .select("user_id")
       .eq("chat_id", chatId);
@@ -38,7 +41,7 @@ export async function POST(req: Request) {
     }
 
     if (body.action === "close") {
-      const { error: closeErr } = await adminSb
+      const { error: closeErr } = await sb
         .from("chats")
         .update({ is_closed: true })
         .eq("id", chatId);
@@ -46,7 +49,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: closeErr.message }, { status: 500 });
       }
 
-      await adminSb.from("admin_audit_log").insert({
+      await sb.from("admin_audit_log").insert({
         actor_auth_user_id: auth.authUserId,
         action: "support.close_appeal",
         target_type: "chat",
@@ -66,7 +69,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const { data: msg, error: insErr } = await adminSb
+    const { data: msg, error: insErr } = await sb
       .from("messages")
       .insert({
         chat_id: chatId,
@@ -79,7 +82,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: insErr.message }, { status: 500 });
     }
 
-    await adminSb.from("admin_audit_log").insert({
+    await sb.from("admin_audit_log").insert({
       actor_auth_user_id: auth.authUserId,
       action: "support.reply",
       target_type: "chat",

@@ -16,7 +16,6 @@ import { getEffectiveSubscriptionPlan } from "@my-startup/subscription";
 import {
   createPinElement,
   markerVisualKey,
-  obfuscateLatLngWithinRadius,
   pinInitial,
   PIN_BORDER_COLOR,
   PIN_FILL_COLOR,
@@ -34,7 +33,6 @@ type LocationPoint = {
 
 const PERM_CENTER: LngLat = [56.25, 58.01];
 const DEFAULT_ZOOM = 12;
-const GEO_PRIVACY_RADIUS_M = 250;
 // PIN_FILL_COLOR, PIN_BORDER_COLOR → @/lib/map/pinElement
 const PIN_VIEWED_BORDER_COLOR = "#9CA3AF";
 const PIN_FOCUSED_BORDER_COLOR = "#F59E0B";
@@ -246,27 +244,18 @@ function PartnerMapInner({
   void onToggleContact;
   void contactProfileIds;
 
-  const obfByUserId = useMemo(() => {
-    const map = new Map<string, { lat: number; lng: number }>();
-    const allPoints = ownLocation ? [...points, ownLocation] : points;
-    for (const p of allPoints) {
-      map.set(
-        p.user_id,
-        obfuscateLatLngWithinRadius(p.lat, p.lng, p.user_id, GEO_PRIVACY_RADIUS_M),
-      );
-    }
-    return map;
-  }, [points, ownLocation]);
-
+  // M10: координаты уже обфусцированы на уровне БД, клиентская обфускация не нужна
   const focusedTarget = useMemo(() => {
     if (!focusedProfileId) return null;
-    return obfByUserId.get(focusedProfileId) ?? null;
-  }, [focusedProfileId, obfByUserId]);
+    const pt = points.find((p) => p.user_id === focusedProfileId);
+    if (!pt) return ownLocation?.user_id === focusedProfileId ? ownLocation : null;
+    return pt;
+  }, [focusedProfileId, points, ownLocation]);
 
   const ownPinTarget = useMemo(() => {
     if (!currentUserProfileId) return null;
-    return obfByUserId.get(currentUserProfileId) ?? null;
-  }, [currentUserProfileId, obfByUserId]);
+    return ownLocation ?? points.find((p) => p.user_id === currentUserProfileId) ?? null;
+  }, [currentUserProfileId, ownLocation, points]);
 
   const sortedPoints = useMemo(() => {
     const ownId =
@@ -844,13 +833,13 @@ function PartnerMapInner({
       }
 
       const marker = new mmrgl.Marker({ element, anchor: "bottom" })
-        .setLngLat([obf.lng, obf.lat])
+        .setLngLat([row.pt.lng, row.pt.lat])
         .addTo(map);
 
       markersRef.current.set(row.pt.id, marker);
       markerMetaRef.current.set(row.pt.id, visualKey);
     }
-  }, [sortedPoints, obfByUserId, mapReady, showHtmlPins]);
+  }, [sortedPoints, mapReady, showHtmlPins]);
 
   useEffect(() => {
     if (mapVisitKey !== "map" || !mapReady) return;

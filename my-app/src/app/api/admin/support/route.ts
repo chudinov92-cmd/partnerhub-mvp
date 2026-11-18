@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@my-startup/auth";
+import { cookies } from "next/headers";
+import { createSupabaseRouteClient } from "@/lib/supabaseServer";
 import { requireMinRole } from "@/app/api/admin/_lib/requireAdmin";
 import { resolveSupportProfileId } from "@/app/api/admin/support/_lib/supportProfile";
 import { appealPreviewText } from "@my-startup/chat";
@@ -15,13 +17,14 @@ export async function GET(req: Request) {
     const auth = await requireMinRole("support");
     if (!auth.ok) return auth.response;
 
-    const adminSb = createSupabaseAdminClient();
-    const supportId = await resolveSupportProfileId(adminSb);
+    const cookieStore = await cookies();
+    const sb = createSupabaseRouteClient(cookieStore);
+    const supportId = await resolveSupportProfileId(sb);
     const url = new URL(req.url);
     const chatId = url.searchParams.get("chatId");
 
     if (chatId) {
-      const { data: msgs, error: msgErr } = await adminSb
+      const { data: msgs, error: msgErr } = await sb
         .from("messages")
         .select("id, content, sender_id, created_at, edited_at")
         .eq("chat_id", chatId)
@@ -31,7 +34,7 @@ export async function GET(req: Request) {
         return NextResponse.json({ error: msgErr.message }, { status: 500 });
       }
 
-      const { data: chatRow, error: chatErr } = await adminSb
+      const { data: chatRow, error: chatErr } = await sb
         .from("chats")
         .select("is_closed")
         .eq("id", chatId)
@@ -47,7 +50,7 @@ export async function GET(req: Request) {
       });
     }
 
-    const { data: memberRows, error: memErr } = await adminSb
+    const { data: memberRows, error: memErr } = await sb
       .from("chat_members")
       .select("chat_id")
       .eq("user_id", supportId);
@@ -62,7 +65,7 @@ export async function GET(req: Request) {
     const items: AdminSupportChatRow[] = [];
 
     for (const cid of chatIds) {
-      const { data: peers, error: peerErr } = await adminSb
+      const { data: peers, error: peerErr } = await sb
         .from("chat_members")
         .select("user_id, profiles(id, full_name, city)")
         .eq("chat_id", cid)
@@ -76,13 +79,13 @@ export async function GET(req: Request) {
         ? peerRaw.profiles[0]
         : peerRaw?.profiles;
 
-      const { data: chatMeta } = await adminSb
+      const { data: chatMeta } = await sb
         .from("chats")
         .select("is_closed")
         .eq("id", cid)
         .maybeSingle();
 
-      const { data: lastMsg } = await adminSb
+      const { data: lastMsg } = await sb
         .from("messages")
         .select("created_at, content")
         .eq("chat_id", cid)

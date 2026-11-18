@@ -1,3 +1,24 @@
+## 2026-11-12: Закрытие уязвимостей доступа (M4–M10 + M9 + отложенное)
+
+**Контекст:** На 12.11.2026 в Supabase zeip.ru были открыты уязвимости: RLS выключен на `locations`, `ensure_private_chat` не проверял блокировки, `count_*` функции с чужим ID в SECURITY DEFINER, координаты не обфусцированы на БД, админские routes используют service_role, лимиты DM только на клиенте, односторонние блокировки в чтении сообщений, 16 функций без search_path.
+
+**Что сделано за сессию:**
+1. **M4** — RLS на `locations` (5 политик, минимальные гранты)
+2. **M6** — `ensure_private_chat` проверяет блокировки в обе стороны
+3. **M7** — `count_*` → SECURITY INVOKER, параметры убраны, `auth.uid()` внутри
+4. **M10** — `lat_obf`/`lng_obf`, триггер, соль, 4 RPC на обфусцированные координаты, клиент без client-side обфускации
+5. **M9** — 6 админских route-файлов с service_role заменены на route client (JWT)
+6. Двусторонние блокировки в `messages_select_if_member`
+7. RPC `check_dm_daily_limit()` для серверной проверки лимитов DM
+8. 16 функций — `alter function ... security definer set search_path = public`
+9. 3 Warnings по каталогам — `with check (true)` → `with check (auth.uid() is not null)`
+10. `.vercel/` исключён из git
+
+**Почему:** Все меры безопасности, описанные в `zeip-security-handoff.md`, реализованы. Security Advisor: Errors = 0, Warnings = 0 (ожидается).
+
+**Побочные эффекты:** M10 изменил API RPC-функций карты (убран `p_own`). Новые функции `fetch_own_location`, `fetch_active_locations`. Клиентская обфускация `obfuscateLatLngWithinRadius` больше не используется.
+
+---
 ## 2026-11-12: Деплой без мутации БД — RUN_MIGRATIONS флаг
 
 **Контекст:** `deploy-app.sh` при каждом запуске прогонял все старые SQL-миграции из репо. После ручного применения исправлений безопасности через Supabase Studio, повторный деплой откатывал эти исправления (возвращались INSERT-политики, широкие гранты, EXECUTE для anon). Деплой был заблокирован.

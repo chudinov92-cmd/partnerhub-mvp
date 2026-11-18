@@ -207,6 +207,58 @@ revoke all on table public.rating_state from public, anon, authenticated;
 revoke all on table public.rating_daily_events from public, anon, authenticated;
 revoke all on table public.profanity_terms from public, anon, authenticated;
 
+-- =============================================================================
+-- 13. locations: RLS + минимальные гранты
+-- =============================================================================
+
+revoke all on table public.locations from public, anon, authenticated;
+grant select (id, user_id, city, lat, lng, is_active)
+  on table public.locations to anon;
+grant select (id, user_id, city, lat, lng, is_active)
+  on table public.locations to authenticated;
+grant insert (user_id, lat, lng, city, is_active)
+  on table public.locations to authenticated;
+grant update (lat, lng, city, is_active)
+  on table public.locations to authenticated;
+grant delete
+  on table public.locations to authenticated;
+
+drop policy if exists locations_select_active on public.locations;
+create policy locations_select_active
+  on public.locations
+  for select
+  using (is_active = true);
+
+drop policy if exists locations_select_own on public.locations;
+create policy locations_select_own
+  on public.locations
+  for select
+  to authenticated
+  using (user_id = auth.uid());
+
+drop policy if exists locations_insert_own on public.locations;
+create policy locations_insert_own
+  on public.locations
+  for insert
+  to authenticated
+  with check (user_id = auth.uid());
+
+drop policy if exists locations_update_own on public.locations;
+create policy locations_update_own
+  on public.locations
+  for update
+  to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+drop policy if exists locations_delete_own on public.locations;
+create policy locations_delete_own
+  on public.locations
+  for delete
+  to authenticated
+  using (user_id = auth.uid());
+
+alter table public.locations enable row level security;
 commit;
 
 notify pgrst, 'reload schema';

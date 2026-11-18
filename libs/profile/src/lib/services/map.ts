@@ -56,11 +56,9 @@ export async function fetchActiveLocations(
   limit = 200,
   ownUserId?: string | null,
 ): Promise<LocationPointRow[]> {
-  const { data, error } = await supabasePublic
-    .from("locations")
-    .select("id, user_id, lat, lng, city")
-    .eq("is_active", true)
-    .limit(limit);
+  const { data, error } = await supabasePublic.rpc("fetch_active_locations", {
+    p_limit: limit,
+  });
   if (error || !data) return [];
 
   const rows = (data as LocationPointRow[]).map(mapLocationRow);
@@ -69,34 +67,27 @@ export async function fetchActiveLocations(
     return rows;
   }
 
-  const { data: ownData, error: ownError } = await supabasePublic
-    .from("locations")
-    .select("id, user_id, lat, lng, city")
-    .eq("is_active", true)
-    .eq("user_id", ownId)
-    .maybeSingle();
-
-  if (ownError || !ownData) return rows;
-
-  return [...rows, mapLocationRow(ownData as LocationPointRow)];
+  const ownData = await fetchOwnActiveLocation(ownId);
+  if (ownData) {
+    return [...rows, ownData];
+  }
+  return rows;
 }
 
-/** Активная точка текущего пользователя — без bbox и без лимита выдачи карты. */
+/** Активная точка текущего пользователя — точные координаты (через RPC). */
 export async function fetchOwnActiveLocation(
   profileId: string,
 ): Promise<LocationPointRow | null> {
   const id = profileId.trim();
   if (!id) return null;
 
-  const { data, error } = await supabasePublic
-    .from("locations")
-    .select("id, user_id, lat, lng, city")
-    .eq("is_active", true)
-    .eq("user_id", id)
-    .maybeSingle();
-
+  const { data, error } = await supabasePublic.rpc("fetch_own_location", {
+    p_profile_id: id,
+  });
   if (error || !data) return null;
-  return mapLocationRow(data as LocationPointRow);
+  const rows = data as LocationPointRow[];
+  if (rows.length === 0) return null;
+  return mapLocationRow(rows[0]);
 }
 
 /** profiles.id с активным пином на карте (dedupe по user_id). */

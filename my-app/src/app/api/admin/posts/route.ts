@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@my-startup/auth";
+import { cookies } from "next/headers";
+import { createSupabaseRouteClient } from "@/lib/supabaseServer";
 import { requireMinRole } from "@/app/api/admin/_lib/requireAdmin";
 import { jsonRouteError } from "@/app/api/_lib/jsonRouteError";
 
@@ -36,9 +38,10 @@ export async function PATCH(req: Request) {
         ? body.moderation_reason
         : null;
 
-    const adminSb = createSupabaseAdminClient();
+    const cookieStore = await cookies();
+    const sb = createSupabaseRouteClient(cookieStore);
     const moderatedAt = new Date().toISOString();
-    const { error: updErr } = await adminSb
+    const { error: updErr } = await sb
       .from("posts")
       .update({
         moderation_status: nextStatus,
@@ -50,7 +53,7 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: updErr.message }, { status: 500 });
     }
 
-    await adminSb.from("admin_audit_log").insert({
+    await sb.from("admin_audit_log").insert({
       actor_auth_user_id: auth.authUserId,
       action: "posts.set_moderation_status",
       target_type: "post",
@@ -75,13 +78,14 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: "Нужен query post_id" }, { status: 400 });
     }
 
-    const adminSb = createSupabaseAdminClient();
-    const { error: delErr } = await adminSb.from("posts").delete().eq("id", postId);
+    const cookieStore = await cookies();
+    const sb = createSupabaseRouteClient(cookieStore);
+    const { error: delErr } = await sb.from("posts").delete().eq("id", postId);
     if (delErr) {
       return NextResponse.json({ error: delErr.message }, { status: 500 });
     }
 
-    await adminSb.from("admin_audit_log").insert({
+    await sb.from("admin_audit_log").insert({
       actor_auth_user_id: auth.authUserId,
       action: "posts.hard_delete",
       target_type: "post",

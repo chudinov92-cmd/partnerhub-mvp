@@ -230,7 +230,6 @@ export async function fetchMapViewportPins(
   bbox: MapBbox,
   options: {
     limit?: number;
-    ownProfileId?: string | null;
     focusedProfileId?: string | null;
     paidOnly?: boolean;
     params: MapViewportFilterParams;
@@ -242,7 +241,6 @@ export async function fetchMapViewportPins(
     p_min_lng: bbox.minLng,
     p_max_lng: bbox.maxLng,
     p_limit: options.limit ?? MAP_HTML_PIN_LIMIT,
-    p_own: options.ownProfileId ?? undefined,
     p_focused: options.focusedProfileId ?? undefined,
     p_paid_only: options.paidOnly ?? false,
     ...rpcFilterArgs(options.params),
@@ -298,7 +296,6 @@ export async function loadMapViewportData(opts: {
   bbox: MapBbox;
   zoom: number;
   params: MapViewportFilterParams;
-  ownProfileId?: string | null;
   focusedProfileId?: string | null;
 }) {
   const mode = getMapViewportMode(opts.zoom);
@@ -306,7 +303,6 @@ export async function loadMapViewportData(opts: {
 
   const listPinParams = {
     params: opts.params,
-    ownProfileId: opts.ownProfileId,
     focusedProfileId: opts.focusedProfileId,
     limit: MAP_HTML_PIN_LIMIT,
   };

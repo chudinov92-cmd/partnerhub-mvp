@@ -133,7 +133,6 @@ export function useMapViewport(opts: {
           bbox,
           zoom,
           params: buildFilterParams(),
-          ownProfileId: opts.currentUserProfileId,
           focusedProfileId: opts.focusedProfileId,
         });
 
@@ -159,7 +158,6 @@ export function useMapViewport(opts: {
     [
       applyViewportResult,
       buildFilterParams,
-      opts.currentUserProfileId,
       opts.focusedProfileId,
       opts.feedFilters.recommendedContacts,
       opts.feedFilters.online_status,

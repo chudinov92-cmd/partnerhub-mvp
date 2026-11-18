@@ -59,6 +59,7 @@ const CHAT_ERROR_MESSAGES: Record<string, string> = {
   invalid_peer: "Нельзя написать самому себе.",
   not_authorized: "Нужно войти, чтобы отправлять сообщения.",
   peer_not_found: "Пользователь не найден.",
+  blocked: "Не удалось открыть диалог: пользователь заблокирован.",
 };
 
 /** Локализация кодов ошибок RPC ensure_private_chat и похожих. */
