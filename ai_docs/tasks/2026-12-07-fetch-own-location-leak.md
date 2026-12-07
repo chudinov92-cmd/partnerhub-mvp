@@ -1,7 +1,7 @@
 # Задача: закрыть утечку точных координат через `fetch_own_location` (Этап 2)
 
 **Дата:** 2026-12-07
-**Статус:** ожидает выполнения (отдельно от SQL-hotfix пинов)
+**Статус:** реализовано 2026-12-07; ожидает деплоя ветки `hotfix/own-location-auth` и применения SQL на проде
 **Приоритет:** высокий (приватность)
 **Требует:** SQL-миграции + изменения клиента + **деплоя приложения**
 
@@ -71,9 +71,17 @@ notify pgrst, 'reload schema';
   2. Сделать отдельную ветку/хотфикс-деплой только с правкой `map.ts` (без email-кода).
 - SQL-миграцию `2026-11-18-email-dm-once-per-unread.sql` в рамках этой задачи не применять без явного решения пользователя.
 
+## Реализация (2026-12-07)
+
+- SQL: `my-app/supabase/sql/2026-12-07-fetch-own-location-auth.sql` (владелец-only, revoke anon/public, grant authenticated).
+- Клиент: `libs/profile/src/lib/services/map.ts` — `fetchOwnActiveLocation` на авторизованном `supabase` (не `supabasePublic`).
+- `deploy-app.sh`: миграция зарегистрирована после map-pins фикса.
+- Ветка для деплоя без email-кода: `hotfix/own-location-auth` (`bb50551` + только клиентская правка).
+- Порядок: **сначала деплой ветки, затем SQL** — иначе текущий клиент (`supabasePublic`, `persistSession: false`) останется без своего пина.
+
 ## Проверка
 
-1. До деплоя: `anon`-ключ + чужой `profile_id` → HTTP 200 и **пустой массив**.
+1. До деплоя: `anon`-ключ + чужой `profile_id` → **нет данных**. В текущей реализации execute у `anon` отозван, поэтому ожидается `permission denied for function` (HTTP 401), а не пустой массив — это нормально и строже.
 2. `authenticated` без JWT (anon) на `fetch_own_location` → ошибка доступа (`permission denied for function`).
 3. После деплоя приложения: свой пин на карте на месте (точные координаты), карта не падает.
 4. `npx nx build my-app` — без ошибок.
