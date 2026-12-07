@@ -32,7 +32,11 @@
 3. Позже, когда email-фича будет разрешена: применить email-миграцию `2026-11-18-email-dm-once-per-unread.sql`, вернуть сервер на `main` (`git checkout main && git pull --ff-only`) и задеплоить обычным способом.
 
 ## Статус применения
-SQL и клиент подготовлены. `npx nx build my-app` — успешно и на `main`, и на ветке `hotfix/own-location-auth`. Применение на проде — после деплоя ветки `hotfix/own-location-auth` и затем SQL в Supabase Studio.
+SQL **применён на проде 2026-12-07** через Supabase Studio. Проверено снаружи:
+- `anon` + чужой `profile_id` → **HTTP 401, code 42501 (permission denied)** — утечка точных координат закрыта;
+- `fetch_map_viewport_pins` / `fetch_map_viewport_points_light` / `fetch_map_grid_clusters` → HTTP 200 (карта работает).
+
+Клиент **ещё не задеплоен**: текущий прод-бандл использует `supabasePublic` (роль `anon`), поэтому **свой пин временно отсутствует**. После деплоя ветки `hotfix/own-location-auth` (ветка от `bb50551` + только правка `map.ts`, без email-кода) свой пин возвращается; старым открытым вкладкам нужен `Cmd+Shift+R`.
 
 ## Почему не «сначала SQL»
 `supabasePublic` создан с `persistSession: false` и не отправляет JWT пользователя. После `revoke` его вызов `fetch_own_location` перестанет возвращать данные, и свой пин исчезнет до деплоя клиента. Деплой клиента первым убирает это окно.
