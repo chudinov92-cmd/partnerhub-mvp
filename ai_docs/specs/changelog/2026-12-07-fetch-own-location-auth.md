@@ -32,7 +32,7 @@
 3. Позже, когда email-фича будет разрешена: применить email-миграцию `2026-11-18-email-dm-once-per-unread.sql`, вернуть сервер на `main` (`git checkout main && git pull --ff-only`) и задеплоить обычным способом.
 
 ## Статус применения
-SQL и клиент подготовлены, сборка проверяется. Применение на проде — после деплоя ветки `hotfix/own-location-auth`.
+SQL и клиент подготовлены. `npx nx build my-app` — успешно и на `main`, и на ветке `hotfix/own-location-auth`. Применение на проде — после деплоя ветки `hotfix/own-location-auth` и затем SQL в Supabase Studio.
 
 ## Почему не «сначала SQL»
 `supabasePublic` создан с `persistSession: false` и не отправляет JWT пользователя. После `revoke` его вызов `fetch_own_location` перестанет возвращать данные, и свой пин исчезнет до деплоя клиента. Деплой клиента первым убирает это окно.
