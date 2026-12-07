@@ -36,7 +36,7 @@ SQL **применён на проде 2026-12-07** через Supabase Studio. 
 - `anon` + чужой `profile_id` → **HTTP 401, code 42501 (permission denied)** — утечка точных координат закрыта;
 - `fetch_map_viewport_pins` / `fetch_map_viewport_points_light` / `fetch_map_grid_clusters` → HTTP 200 (карта работает).
 
-Клиент **задеплоен 2026-12-07** веткой `hotfix/own-location-auth` (коммит `fb10a03`: `bb50551` + только правка `map.ts`). Email-код `bee2fc4` не выкатывался, `RUN_MIGRATIONS=0`. Docker-сборка и перезапуск `app-web` успешны, health-check'и 200. После `Cmd+Shift+R` свой пин возвращается (клиент ходит с JWT). Старым открытым вкладкам нужен `Cmd+Shift+R`.
+Клиент **задеплоен 2026-12-07**: сначала веткой `hotfix/own-location-auth` (`fb10a03`), затем в тот же день сервер переключён на `main` (`bed5482`) вместе с email-фичей — сервер теперь на `main`. После `Cmd+Shift+R` свой пин возвращается (клиент ходит с JWT). Старым открытым вкладкам нужен `Cmd+Shift+R`.
 
 ## Почему не «сначала SQL»
 `supabasePublic` создан с `persistSession: false` и не отправляет JWT пользователя. После `revoke` его вызов `fetch_own_location` перестанет возвращать данные, и свой пин исчезнет до деплоя клиента. Деплой клиента первым убирает это окно.
