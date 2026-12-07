@@ -91,6 +91,7 @@ run_sql_migration "${ROOT}/supabase/sql/2026-09-16-dedupe-private-chats.sql" "de
 run_sql_migration "${ROOT}/supabase/sql/2026-09-16-ensure-private-chat-latest.sql" "ensure-private-chat-latest"
 run_sql_migration "${ROOT}/supabase/sql/2026-09-16-apply-robokassa-payment.sql" "apply-robokassa-payment"
 run_sql_migration "${ROOT}/supabase/sql/2026-09-17-fetch-map-viewport-pins-own-outside-bbox.sql" "viewport-pins-own-outside-bbox"
+run_sql_migration "${ROOT}/supabase/sql/2026-12-07-map-pins-overload-fix.sql" "map-pins-overload-fix"
 run_sql_migration "${ROOT}/supabase/sql/2026-09-17-email-dm-deeplink.sql" "email-dm-deeplink"
 run_sql_migration "${ROOT}/supabase/sql/2026-09-17-contact-profiles-rpc.sql" "contact-profiles-rpc"
 run_sql_migration "${ROOT}/supabase/sql/2026-10-27-email-dm-message-preview.sql" "email-dm-message-preview"
