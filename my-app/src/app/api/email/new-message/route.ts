@@ -21,6 +21,7 @@ type MessageEmailCandidate = {
   sender_role_title: string | null;
   message_content: string;
   message_created_at: string;
+  message_id: string;
 };
 
 export async function POST(req: Request) {
@@ -53,8 +54,9 @@ export async function POST(req: Request) {
     const profileId = row.profile_id;
     const authUserId = row.auth_user_id;
     const peerProfileId = row.peer_profile_id;
+    const messageId = row.message_id;
 
-    if (!profileId || !authUserId || !peerProfileId) {
+    if (!profileId || !authUserId || !peerProfileId || !messageId) {
       skipped += 1;
       continue;
     }
@@ -100,9 +102,14 @@ export async function POST(req: Request) {
       continue;
     }
 
-    // Лимит 24 ч на пару (получатель, отправитель)
+    // Отмечаем, что письмо по этому последнему непрочитанному сообщению отправлено
     const { error: insertErr } = await admin.from("message_email_log").upsert(
-      { profile_id: profileId, peer_profile_id: peerProfileId, sent_at: new Date().toISOString() },
+      {
+        profile_id: profileId,
+        peer_profile_id: peerProfileId,
+        sent_at: new Date().toISOString(),
+        last_message_id: messageId,
+      },
       { onConflict: "profile_id,peer_profile_id" },
     );
 
