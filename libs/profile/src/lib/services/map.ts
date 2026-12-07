@@ -1,4 +1,4 @@
-import { supabasePublic } from "@my-startup/auth";
+import { supabase, supabasePublic } from "@my-startup/auth";
 import type { Profile, ProfileWorkBlock } from "../types";
 import { profileInterestedInProfession } from "./match";
 
@@ -81,7 +81,7 @@ export async function fetchOwnActiveLocation(
   const id = profileId.trim();
   if (!id) return null;
 
-  const { data, error } = await supabasePublic.rpc("fetch_own_location", {
+  const { data, error } = await supabase.rpc("fetch_own_location", {
     p_profile_id: id,
   });
   if (error || !data) return null;
