@@ -34,7 +34,18 @@
 3. Браузер: `/map` → пины других пользователей видны на десктопе и мобилке; на street-zoom (>= 13) рисуются HTML-пины; свой пин на месте; после `Cmd+Shift+R` поведение сохраняется.
 
 ## Статус применения
-SQL-файл подготовлен в репозитории. Применение на проде выполняется отдельно (Supabase Studio SQL Editor или `psql` в контейнере `supabase-db`) — без запуска `deploy-app.sh` и без деплоя email-кода.
+**Применено на проде 2026-12-07** через Supabase Studio SQL Editor (без запуска `deploy-app.sh`, без деплоя email-кода и без email-миграции `2026-11-18`).
+
+Проверено снаружи (anon-ключ, bbox 57.90–58.15 / 56.05–56.50):
+- `fetch_map_viewport_pins` без `p_own` — **HTTP 200, 15 строк** (до фикса был HTTP 300 / `PGRST203`);
+- `fetch_map_viewport_pins` с `p_own` — **HTTP 404 / `PGRST202`** → в БД осталась ровно одна версия функции, дубль overload устранён;
+- `fetch_map_viewport_points_light` — HTTP 200; координаты **15/15** общих профилей совпадают с пинами (обе RPC читают `lat_obf/lng_obf`, точные `lat/lng` не отдаются);
+- `fetch_map_grid_clusters` — HTTP 200, 4 кластера;
+- `fetch_map_profiles_interested_in` — HTTP 200, непустая выдача для роли «Дизайнер» (1 строка);
+- `fetch_active_locations` (старый путь) — HTTP 200;
+- браузер: пины других пользователей появились на карте, свой пин на месте.
+
+Этап 2 (`fetch_own_location`) на момент проверки **не закрыт**: anon-ключ + чужой `profile_id` → HTTP 200, 1 строка. Задача зафиксирована отдельно.
 
 ## Follow-up (не входит в этот фикс)
 - Этап 2: закрыть утечку `fetch_own_location` (SQL + клиент на авторизованный `supabase`, отдельный деплой) — см. `ai_docs/tasks/2026-12-07-fetch-own-location-leak.md`.
