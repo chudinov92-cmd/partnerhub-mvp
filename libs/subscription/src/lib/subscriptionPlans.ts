@@ -7,6 +7,7 @@ export type PaymentPlanId =
   | "pro_plus_monthly"
   | "pro_plus_yearly";
 
+/** Free не может начинать новые диалоги (0 новых собеседников в сутки). */
 export const FREE_DM_LIMIT = 0;
 export const PRO_DM_LIMIT = 10;
 export const PRO_PLUS_DM_LIMIT = 30;
@@ -251,10 +252,19 @@ export function comparePlanRank(
   return planRank(b) - planRank(a);
 }
 
+/** Разрешена ли отправка в личный чат: платный доступ или ответ на входящее. */
+export function canSendInDirectChat(
+  hasPaidDmAccess: boolean,
+  hasIncomingMessage: boolean,
+): boolean {
+  return hasPaidDmAccess || hasIncomingMessage;
+}
+
 export const FREE_PLAN_FEATURES = [
   "До 5 профилей в день",
   "До 5 контактов в избранном",
   "Чтение общего чата",
+  "Личные сообщения — ответы на входящие (без новых диалогов)",
   "Приоритет на карте и в фильтрах ниже Pro / Pro+",
 ] as const;
 
@@ -262,7 +272,7 @@ export const PRO_PLAN_FEATURES = [
   "Профили без ограничений",
   "Избранное без ограничений",
   "Чтение общего чата",
-  "Личные сообщения — до 10 человек в сутки",
+  "Личные сообщения — до 10 новых собеседников в сутки",
   "Приоритет на карте и в фильтрах выше Free",
 ] as const;
 
@@ -270,7 +280,7 @@ export const PRO_PLUS_PLAN_FEATURES = [
   "Профили без ограничений",
   "Избранное без ограничений",
   "Общий чат — до 10 сообщений в сутки",
-  "Личные сообщения — до 30 человек в сутки",
+  "Личные сообщения — до 30 новых собеседников в сутки",
   "Приоритет на карте и в фильтрах выше всех",
 ] as const;
 

@@ -27,7 +27,7 @@ function ChatDialogInner(props: Props) {
     chatScrollRef, chatWindowRef, chatInputRef, supportDescriptionRef,
     profiles, currentUser,
     openProfileOverlay, openProfileFromChatLink,
-    profileReadyForMessaging, canSendDirectMessagesToPeer,
+    profileReadyForMessaging, canSendInActiveChat,
     isSupportChat, showSupportAppealForm, closeChatWindow,
     formatDateTime,
     handleSendSupportAppeal, handleSendChatMessage, handleDeleteChatMessage,
@@ -167,7 +167,7 @@ return (
                               </span>
                               {isOwn && !isAppeal ? (
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                  {!isProfileShare ? (
+                                  {!isProfileShare && canSendInActiveChat ? (
                                     <button
                                       type="button"
                                       onClick={() => { setEditingMessageId(m.id); setChatInput(m.content ?? ""); }}
@@ -191,7 +191,9 @@ return (
                       <p className="text-xs text-slate-400">
                         {isSupportChat
                           ? "Опишите проблему ниже — мы ответим в этом чате."
-                          : "Пока нет сообщений. Напишите что‑нибудь первым."}
+                          : canSendInActiveChat
+                            ? "Пока нет сообщений. Напишите что‑нибудь первым."
+                            : "Пока нет сообщений."}
                       </p>
                     )}
                   </>
@@ -247,12 +249,12 @@ return (
                     className="mt-3 inline-flex rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 px-4 py-2 text-xs font-medium text-white shadow-sm hover:from-emerald-600 hover:to-emerald-700"
                   >Заполнить профиль</Link>
                 </div>
-              ) : currentUser && !canSendDirectMessagesToPeer && !isSupportChat ? (
+              ) : currentUser && !canSendInActiveChat && !isSupportChat ? (
                 <div className="mt-1 shrink-0 space-y-2 border-t border-slate-200 bg-amber-50/80 px-3 py-3">
                   <p className="text-xs text-slate-700">
                     {currentUser.isBlocked
                       ? "Ваш аккаунт заблокирован. Отправка сообщений недоступна."
-                      : "Личные сообщения недоступны на вашем тарифе. Вы можете читать переписку."}
+                      : "На бесплатном тарифе можно отвечать на входящие сообщения. Чтобы написать первым, оформите Pro."}
                   </p>
                   {!currentUser.isBlocked ? (
                     <Link

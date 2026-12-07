@@ -1,9 +1,25 @@
 import {
+  canSendInDirectChat,
   comparePlanRank,
   getEffectiveSubscriptionPlan,
   isActiveProProfile,
   planRank,
 } from "./subscriptionPlans";
+
+describe("canSendInDirectChat", () => {
+  it("Free без входящего сообщения — писать нельзя (нельзя начать диалог)", () => {
+    expect(canSendInDirectChat(false, false)).toBe(false);
+  });
+
+  it("Free с входящим сообщением — можно отвечать", () => {
+    expect(canSendInDirectChat(false, true)).toBe(true);
+  });
+
+  it("Платный тариф — можно писать", () => {
+    expect(canSendInDirectChat(true, false)).toBe(true);
+    expect(canSendInDirectChat(true, true)).toBe(true);
+  });
+});
 
 describe("planRank", () => {
   it("Pro+ выше Pro и Free", () => {

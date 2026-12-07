@@ -39,7 +39,7 @@
 | **Просмотр профилей** | до **5 в сутки** | без лимита | без лимита |
 | **Избранное** | до **5 контактов** | без лимита | без лимита |
 | **Общий чат** | только чтение | только чтение | до **10 сообщений/сутки** |
-| **Личные сообщения** | — | до **10 собеседников/сутки** | до **30 собеседников/сутки** |
+| **Личные сообщения** | ответы на входящие (новые диалоги — нет) | до **10 новых собеседников/сутки** | до **30 новых собеседников/сутки** |
 | **Свой пин на карте** | да (зелёный) | да (жёлтый) | да (фиолетовый) |
 
 Активная подписка: `profiles.subscription_plan IN ('pro','pro_plus')`, `profiles.is_pro = true` и (`pro_expires_at` пусто или в будущем).
@@ -52,7 +52,7 @@
 |---|---|---|
 | 5 просмотров/сутки | `unpaidPinViews` → 6-й попап → `PinLimitModal` | `unpaidPinViews.ts`, `map/page.tsx` |
 | 5 избранных | PaywallDrawer `intent=favorites_limit` | `useContacts.ts` |
-| DM недоступны | «Написать» → PaywallDrawer `intent=dm`; в существующем ЛС — плашка + Link `/subscription?reason=dm` | `useChatHandlers.ts`, `ChatDialog.tsx` |
+| Новые диалоги недоступны (ответы на входящие — можно) | «Написать» без существующего чата → PaywallDrawer `intent=dm`; в существующем ЛС composer доступен при наличии входящего, иначе плашка + Link `/subscription?reason=dm` | `useChatHandlers.ts`, `ChatDialog.tsx`, `useMapPageController.ts` |
 | Чат только чтение | заглушка + Link `/subscription?reason=chat` (нужен Pro+). Пока сессия/тариф не готовы (`currentUserReady=false`) — скелетон композера, не поле ввода | `FeedColumn.tsx`, `useAuth.ts` |
 
 Pro / Pro+ — лимиты DM и чата через `getDmPartnersDailyLimit`, `canWriteGeneralChat`, RLS (`2026-08-17-subscription-tiers.sql`).
@@ -63,8 +63,8 @@ Intents для **authed без платной подписки (тариф Free)
 
 | Intent | Триггер | UI |
 |--------|---------|-----|
-| `dm` | «Написать» / новый диалог | PaywallDrawer |
-| `dm` | CTA «Оформить Pro» в существующем ЛС | Link `/subscription?reason=dm` (без drawer, без 24ч-капа) |
+| `dm` | «Написать» без существующего диалога | PaywallDrawer |
+| `dm` | CTA «Оформить Pro» в ЛС без входящих сообщений | Link `/subscription?reason=dm` (без drawer, без 24ч-капа) |
 | `chat` | CTA «Оформить Pro+» в блоке общего чата | Link `/subscription?reason=chat` (нужен Pro+; без drawer, без 24ч-капа) |
 | `favorites_limit` | 6-й контакт в избранном | PaywallDrawer |
 | *(не intent)* | 6-й просмотр профиля/сутки (Free) | `PinLimitModal` |
@@ -117,7 +117,7 @@ Webhook (Result URL) по-прежнему единственный источн
 
 После **«Сохранить профиль»** — `ProfileSaveFeedbackBar`: успех + hint про **личные сообщения** (не про видимость пина), если точка указана без оплаты. Пин Free уже виден на карте; paywall — на DM.
 
-Янтарная плашка на `/profile` (Free, `paid_gate`): «пин уже виден, личные сообщения — после оплаты».
+Янтарная плашка на `/profile` (Free, `paid_gate`): «отвечать на входящие — бесплатно, новые диалоги — после оплаты».
 
 ## SQL (Supabase)
 

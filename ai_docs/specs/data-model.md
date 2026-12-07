@@ -83,8 +83,9 @@
 - Мат маскируется триггером `trg_post_comments_mask_profanity`.
 
 ### `public.messages` (Личные сообщения)
-- `id uuid PK`, `chat_id uuid → chats.id`, `author_id uuid → profiles.id`, `body text`, `created_at timestamptz`
-- RLS: SELECT если участник чата (`chat_members`); INSERT — участник, не заблокирован, соблюдены лимиты тарифа.
+- `id uuid PK`, `chat_id uuid → chats.id`, `sender_id uuid → profiles.id`, `content text`, `created_at timestamptz`, `edited_at timestamptz`
+- RLS: SELECT если участник чата (`chat_members`); INSERT/UPDATE — участник, не заблокирован, соблюдены лимиты тарифа (`can_send_dm_in_chat`).
+- Free: отправка только в диалоги с входящим сообщением (ответы); новый чат первым — только платный тариф или поддержка.
 - DELETE: отправитель (RLS).
 - Realtime включён.
 
@@ -144,6 +145,12 @@
 - `2026-08-17-subscription-tiers.sql` — тарифы Free/Pro/Pro+
 - `2026-09-04-delete-own-messages.sql` — удаление сообщений
 - `2026-09-15-admin-moderation-purge.sql` — модерация (hard purge)
+
+### `public.message_email_log`
+- `profile_id uuid`, `peer_profile_id uuid` — PK, пара (получатель, отправитель)
+- `sent_at timestamptz` — время последней отправки письма
+- `last_message_id uuid` — ID непрочитанного сообщения, по которому ушло письмо (механизм антидублирования: одно письмо на одно последнее непрочитанное сообщение)
+- RLS: только service_role
 
 ## Связанные документы
 

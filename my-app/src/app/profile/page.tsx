@@ -993,8 +993,9 @@ export default function ProfilePage() {
           ) : isPaidGateMode() ? (
             <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 shadow-sm">
               <p className="text-sm text-amber-900">
-                Ваш пин на карте уже виден другим участникам. Личные сообщения —
-                после оплаты.{" "}
+                Ваш пин на карте уже виден другим участникам. Отвечать на
+                входящие сообщения можно бесплатно, новые диалоги — после
+                оплаты.{" "}
                 <Link href="/subscription" className="font-medium underline">
                   Оформить подписку
                 </Link>

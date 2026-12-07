@@ -25,6 +25,7 @@ export {
   getErrorMessage,
   mapChatErrorMessage,
   getChatErrorMessage,
+  isDmInitiationNotAvailableError,
   SUPPORT_STUB_PROFILE,
 } from './lib/support';
 

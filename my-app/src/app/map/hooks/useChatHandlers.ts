@@ -9,6 +9,7 @@ import {
   getSupportProfileIdFromEnv,
   getChatErrorMessage,
   getErrorMessage,
+  isDmInitiationNotAvailableError,
   SUPPORT_STUB_PROFILE,
 } from "@my-startup/chat";
 import { notifyUsefulContactsChanged } from "@/lib/usefulContactEvents";
@@ -74,8 +75,8 @@ export type ChatHandlerDeps = {
   setMobileTab: (tab: MobileMainTab) => void;
   openPaywallDrawer: (ctx: PaywallIntentContext) => void;
   resetSupportComposer: () => void;
-  isSupportProfile: (profileId: string) => boolean;
   isSupportChat: boolean;
+  canSendInActiveChat: boolean;
   showSupportAppealForm: boolean;
   profileReadyForMessaging: boolean;
 };
@@ -115,8 +116,8 @@ export function useChatHandlers(deps: ChatHandlerDeps) {
     setMobileTab,
     openPaywallDrawer,
     resetSupportComposer,
-    isSupportProfile,
     isSupportChat,
+    canSendInActiveChat,
     showSupportAppealForm,
     profileReadyForMessaging,
   } = deps;
@@ -250,15 +251,15 @@ export function useChatHandlers(deps: ChatHandlerDeps) {
   const openChatWithProfile = async (
     profile: Profile,
     opts?: { knownChatId?: string },
-  ) => {
+  ): Promise<boolean> => {
     if (!currentUser) {
       setChatError("Нужно войти, чтобы отправлять сообщения.");
-      return;
+      return false;
     }
 
     if (profile.id === currentUser.profileId) {
       setChatError("Нельзя написать самому себе.");
-      return;
+      return false;
     }
 
     const sid =
@@ -269,18 +270,7 @@ export function useChatHandlers(deps: ChatHandlerDeps) {
     );
     const existingChatId =
       resolveChatIdForPeer(profile.id, opts) ?? listItem?.chatId ?? null;
-    const hasExistingChat = Boolean(existingChatId);
     const canSend = canSendDmToPeer(isSupportPeer);
-
-    if (!hasExistingChat && !canSend) {
-      openPaywallDrawer({
-        intent: "dm",
-        profileId: profile.id,
-        profileName: profile.full_name,
-        profileRole: profile.role_title ?? profile.city,
-      });
-      return;
-    }
 
     const gen = beginChatLoad();
     const switchingPeer = activePeerIdRef.current !== profile.id;
@@ -298,12 +288,12 @@ export function useChatHandlers(deps: ChatHandlerDeps) {
       let chatId = existingChatId;
 
       if (!chatId) {
-        if (!isSupportPeer) {
+        if (!isSupportPeer && canSend) {
           const limit = getDmPartnersDailyLimit(currentUser.subscriptionPlan);
           const partnersToday = await getUniqueChatPartnersToday(
             currentUser.profileId,
           );
-          if (isChatLoadStale(gen)) return;
+          if (isChatLoadStale(gen)) return false;
           if (
             !partnersToday.has(profile.id) &&
             partnersToday.size >= limit
@@ -316,20 +306,39 @@ export function useChatHandlers(deps: ChatHandlerDeps) {
               }`.trim(),
             );
             setChatLoading(false);
-            return;
+            return false;
           }
         }
 
-        chatId = await openOrEnsurePrivateChat(
-          currentUser.profileId,
-          profile.id,
-        );
+        try {
+          chatId = await openOrEnsurePrivateChat(
+            currentUser.profileId,
+            profile.id,
+          );
+        } catch (err: unknown) {
+          // Free без существующего чата: сервер запрещает новый диалог.
+          if (isDmInitiationNotAvailableError(err)) {
+            if (!isChatLoadStale(gen)) {
+              openPaywallDrawer({
+                intent: "dm",
+                profileId: profile.id,
+                profileName: profile.full_name,
+                profileRole: profile.role_title ?? profile.city,
+              });
+              setActiveChatUser(null);
+              activePeerIdRef.current = null;
+              setChatLoading(false);
+            }
+            return false;
+          }
+          throw err;
+        }
       }
 
       if (!chatId) {
         setChatError("Не удалось открыть диалог.");
         setChatLoading(false);
-        return;
+        return false;
       }
 
       if (
@@ -341,7 +350,7 @@ export function useChatHandlers(deps: ChatHandlerDeps) {
       }
 
       const finalChatId = chatId;
-      if (isChatLoadStale(gen)) return;
+      if (isChatLoadStale(gen)) return false;
 
       setActiveChatId(finalChatId);
       chatMembershipRef.current.add(finalChatId);
@@ -351,7 +360,7 @@ export function useChatHandlers(deps: ChatHandlerDeps) {
       } else {
         setActiveChatIsClosed(false);
       }
-      if (isChatLoadStale(gen)) return;
+      if (isChatLoadStale(gen)) return false;
 
       setChatList((prev) => {
         const exists = prev.some((x) => x.chatId === finalChatId);
@@ -403,17 +412,19 @@ export function useChatHandlers(deps: ChatHandlerDeps) {
           normalized = await fetchRecentMessages(readChatId, { excludeSenderIds });
         }
       }
-      if (isChatLoadStale(gen)) return;
+      if (isChatLoadStale(gen)) return false;
 
       setChatMessages((prev) => mergeChatMessages(prev, normalized));
       setEditingMessageId(null);
       setChatInput("");
       setUnreadByUser((prev) => ({ ...prev, [profile.id]: 0 }));
       void markChatAsRead(readChatId, currentUser.profileId);
+      return true;
     } catch (err: unknown) {
       if (!isChatLoadStale(gen)) {
         setChatError(getChatErrorMessage(err, "Не удалось открыть диалог."));
       }
+      return false;
     } finally {
       if (!isChatLoadStale(gen)) {
         setChatLoading(false);
@@ -431,33 +442,11 @@ export function useChatHandlers(deps: ChatHandlerDeps) {
       return;
     }
 
-    if (isPaidGateMode() && !currentUser.isPro && !isSupportProfile(profile.id)) {
-      openPaywallDrawer({
-        intent: "dm",
-        profileId: profile.id,
-        profileName: profile.full_name,
-        profileRole: profile.role_title ?? profile.city,
-      });
-      return;
-    }
-
-    if (
-      !isPaidGateMode() &&
-      !canSendDirectMessages(currentUser.subscriptionPlan) &&
-      !isSupportProfile(profile.id)
-    ) {
-      openPaywallDrawer({
-        intent: "dm",
-        profileId: profile.id,
-        profileName: profile.full_name,
-        profileRole: profile.role_title ?? profile.city,
-      });
-      return;
-    }
-
+    // Открываем существующий диалог (в т.ч. Free — для ответа на входящие).
+    // Если диалога нет, openChatWithProfile сам покажет PaywallDrawer для Free.
     suppressChatOutsideCloseUntilRef.current = Date.now() + 400;
-    await openChatWithProfile(profile);
-    setMobileTab("my-chats");
+    const opened = await openChatWithProfile(profile);
+    if (opened) setMobileTab("my-chats");
   };
 
   const openChatFromList = async (item: ChatListItem) => {
@@ -546,7 +535,7 @@ export function useChatHandlers(deps: ChatHandlerDeps) {
       setChatError("Чат ещё не готов. Закройте окно и откройте диалог снова.");
       return;
     }
-    if (!isSupportChat && !canSendDmToPeer(false)) {
+    if (!isSupportChat && !canSendInActiveChat) {
       openPaywallDrawer({
         intent: "dm",
         profileId: activeChatUser?.id,

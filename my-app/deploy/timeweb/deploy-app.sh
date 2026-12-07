@@ -94,6 +94,8 @@ run_sql_migration "${ROOT}/supabase/sql/2026-09-17-fetch-map-viewport-pins-own-o
 run_sql_migration "${ROOT}/supabase/sql/2026-09-17-email-dm-deeplink.sql" "email-dm-deeplink"
 run_sql_migration "${ROOT}/supabase/sql/2026-09-17-contact-profiles-rpc.sql" "contact-profiles-rpc"
 run_sql_migration "${ROOT}/supabase/sql/2026-10-27-email-dm-message-preview.sql" "email-dm-message-preview"
+run_sql_migration "${ROOT}/supabase/sql/2026-11-18-email-dm-once-per-unread.sql" "email-dm-once-per-unread"
+run_sql_migration "${ROOT}/supabase/sql/2026-12-07-free-dm-replies.sql" "free-dm-replies"
 
   # ── Безопасность: привести базу к целевому защищённому состоянию ──
   run_sql_migration "${ROOT}/supabase/sql/2026-11-12-security-baseline.sql" "security-baseline"

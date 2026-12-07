@@ -128,7 +128,7 @@ export function paywallIntentSubtitle(ctx: PaywallIntentContext): string {
     return "Другие участники смогут найти вас на карте";
   }
   if (ctx.intent === "banner") {
-    return "Подписка Pro открывает профили и личные сообщения без лимита";
+    return "На Free можно отвечать на входящие. Pro открывает профили и новые диалоги без лимита";
   }
   if (ctx.intent === "view_limit") {
     return "На Free — до 5 профилей в день. Pro снимает ограничение";

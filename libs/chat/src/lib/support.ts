@@ -60,7 +60,14 @@ const CHAT_ERROR_MESSAGES: Record<string, string> = {
   not_authorized: "Нужно войти, чтобы отправлять сообщения.",
   peer_not_found: "Пользователь не найден.",
   blocked: "Не удалось открыть диалог: пользователь заблокирован.",
+  dm_initiation_not_available:
+    "На бесплатном тарифе нельзя начать новый диалог. Отвечать можно в существующих диалогах.",
 };
+
+/** Сервер запретил Free создавать новый диалог (ensure_private_chat). */
+export function isDmInitiationNotAvailableError(err: unknown): boolean {
+  return getErrorMessage(err, "").includes("dm_initiation_not_available");
+}
 
 /** Локализация кодов ошибок RPC ensure_private_chat и похожих. */
 export function mapChatErrorMessage(message: string, fallback: string): string {

@@ -56,6 +56,27 @@ export async function POST(req: Request) {
 
     const sb = userSupabase(token);
 
+    // Free может писать только в диалоги, где собеседник уже написал.
+    // Если RPC недоступен (миграция ещё не накатана), не блокируем:
+    // жёстким барьером остаётся RLS-политика messages.
+    try {
+      const { data: allowed, error: allowErr } = await sb.rpc(
+        "can_send_dm_in_chat",
+        { p_chat_id: chatId },
+      );
+      if (!allowErr && allowed === false) {
+        return NextResponse.json(
+          {
+            error:
+              "На бесплатном тарифе доступны только ответы на входящие сообщения",
+          },
+          { status: 403 },
+        );
+      }
+    } catch {
+      // RPC отсутствует до применения миграции — пропускаем
+    }
+
     const { data, error } = await sb
       .from("messages")
       .insert({

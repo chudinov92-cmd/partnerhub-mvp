@@ -138,7 +138,7 @@ export default function SubscriptionPlansView({
 
   const reasonHeadline =
     reason === "dm"
-      ? "Личные сообщения — оформите подписку"
+      ? "Новые диалоги — оформите подписку"
       : reason === "chat"
         ? "Общий чат — нужен тариф Pro+"
         : reason === "view_limit"

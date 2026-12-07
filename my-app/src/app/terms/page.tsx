@@ -37,7 +37,7 @@ const DOCUMENTS = [
   {
     href: "/terms/oferta",
     title: "Публичная оферта",
-    description: "Условия оплаты подписки Pro через Robokassa",
+    description: "Условия оплаты подписки Pro и Pro+ через Robokassa",
   },
 ] as const;
 

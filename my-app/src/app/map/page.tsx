@@ -15,8 +15,6 @@ import { FeedColumn } from "./components/FeedColumn";
 import { MapColumn } from "./components/MapColumn";
 import { ChatsColumn, ChatDialog, type PaywallCtaContext } from "@my-startup/chat";
 import { persistFeedFilters, isOnline } from "./utils";
-import { isPaidGateMode } from "@my-startup/auth";
-import { canSendDirectMessages } from "@my-startup/subscription";
 import {
   trackCheckoutStarted,
   trackPaywallCtaBuy,
@@ -44,14 +42,6 @@ export default function Home() {
     !!c.currentUser?.profileId &&
     !!c.activeProfileOverlay &&
     c.currentUser.profileId !== c.activeProfileOverlay.id;
-
-  const canSendDirectMessagesToPeer =
-    c.isSupportChat ||
-    (c.currentUser
-      ? isPaidGateMode()
-        ? c.currentUser.isPro
-        : canSendDirectMessages(c.currentUser.subscriptionPlan)
-      : false);
 
   const handlePaywallCta = (ctx: PaywallCtaContext) => {
     savePendingPaywallContext({
@@ -128,7 +118,7 @@ export default function Home() {
           profiles={c.profiles}
           currentUser={c.currentUser}
           profileReadyForMessaging={c.profileReadyForMessaging}
-          canSendDirectMessagesToPeer={canSendDirectMessagesToPeer}
+          canSendInActiveChat={c.canSendInActiveChat}
           openProfileOverlay={c.openProfileOverlay}
           openProfileFromChatLink={c.openProfileFromChatLink}
           closeChatWindow={c.closeChatWindow}

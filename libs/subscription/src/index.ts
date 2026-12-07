@@ -37,6 +37,8 @@ export {
   // Платежные идентификаторы
   buildPaymentPlanId,
   parsePaymentPlanId,
+  // Правило отправки в ЛС (Free: ответы на входящие)
+  canSendInDirectChat,
   // Фичи планов
   FREE_PLAN_FEATURES,
   PRO_PLAN_FEATURES,

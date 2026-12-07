@@ -11,10 +11,7 @@ import {
   isChatClosed,
   loadDmUnreadCounts,
 } from "@my-startup/chat";
-import {
-  getSupportProfileIdFromEnv,
-  isAppealMessage,
-} from "@my-startup/chat";
+import { isAppealMessage } from "@my-startup/chat";
 import { SupportAppealCard } from "@my-startup/chat";
 import { ProfileShareCard } from "@my-startup/chat";
 import { MessageLinks } from "@my-startup/chat";
@@ -24,10 +21,13 @@ import {
   isProfileShareMessage,
 } from "@my-startup/chat";
 import {
+  canSendDirectMessages,
+  canSendInDirectChat,
+  comparePlanRank,
+  FREE_PROFILE_VIEWS_LIMIT,
   getSubscriptionStatus,
   getEffectiveSubscriptionPlan,
 } from "@my-startup/subscription";
-import { comparePlanRank, FREE_PROFILE_VIEWS_LIMIT } from "@my-startup/subscription";
 import { isPaidGateMode } from "@my-startup/auth";
 import {
   canUnpaidOpenPinPopup,
@@ -378,14 +378,6 @@ export function useMapPageController() {
     [currentUser?.profileId, profiles, openProfileOverlay],
   );
 
-  const isSupportProfile = useCallback(
-    (profileId: string) => {
-      const sid = supportProfileId ?? getSupportProfileIdFromEnv() ?? null;
-      return sid != null && profileId === sid;
-    },
-    [supportProfileId],
-  );
-
   const refreshCurrentUserPro = useCallback(async () => {
     if (!currentUser) return;
     const status = await getSubscriptionStatus(currentUser.profileId);
@@ -455,6 +447,22 @@ export function useMapPageController() {
   const isSupportChat =
     Boolean(supportProfileId) &&
     activeChatUser?.id === supportProfileId;
+
+  const myProfileId = currentUser?.profileId ?? null;
+  const hasIncomingMessageInActiveChat =
+    myProfileId !== null &&
+    chatMessages.some((m) => m.sender_id !== myProfileId);
+
+  const canSendInActiveChat =
+    isSupportChat ||
+    canSendInDirectChat(
+      currentUser
+        ? isPaidGateMode()
+          ? currentUser.isPro
+          : canSendDirectMessages(currentUser.subscriptionPlan)
+        : false,
+      hasIncomingMessageInActiveChat,
+    );
 
   const showSupportAppealForm =
     isSupportChat &&
@@ -994,8 +1002,8 @@ export function useMapPageController() {
     setMobileTab,
     openPaywallDrawer,
     resetSupportComposer,
-    isSupportProfile,
     isSupportChat,
+    canSendInActiveChat,
     showSupportAppealForm,
     profileReadyForMessaging,
   });
@@ -1119,7 +1127,6 @@ export function useMapPageController() {
     setPaymentToast,
     paywallResumeHandledRef,
     paymentSuccessHandledRef,
-    openPaywallDrawer,
     setMobileTab,
     setWelcomeBannerVisible,
   });
@@ -1154,7 +1161,7 @@ export function useMapPageController() {
     effectiveViewedProfileIds, selectedCity, setSelectedCity, isRussiaChat,
     profileReadyForMessaging, posts, postsLoading, postsLoadError,
     professionCatalog, industryCatalog, subindustryCatalog,
-    isSupportChat, showSupportAppealForm, closeChatWindow,
+    isSupportChat, canSendInActiveChat, showSupportAppealForm, closeChatWindow,
     mapConfig, timeZone, visiblePosts, searchedVisiblePosts,
     subindustryOptionsForFilters, filteredProfilesForMap, profilesForMapPins,
     mapViewportMode, mapLocations, mapLightPoints, mapGridClusters,

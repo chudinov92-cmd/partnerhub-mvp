@@ -71,7 +71,7 @@ export type ChatDialogProps = {
   profiles: Profile[];
   currentUser: CurrentUserLite | null;
   profileReadyForMessaging: boolean;
-  canSendDirectMessagesToPeer: boolean;
+  canSendInActiveChat: boolean;
   // колбэки
   openProfileOverlay: (profile: Profile) => void;
   openProfileFromChatLink: (profileId: string) => void | Promise<void>;

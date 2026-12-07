@@ -674,10 +674,6 @@ function PartnerMapInner({
     }
 
     const row = { ...ownPinRow, zIndex: Z_PIN_OWN };
-    const obf = obfByUserId.get(row.pt.user_id) ?? {
-      lat: row.pt.lat,
-      lng: row.pt.lng,
-    };
     const online = isOnline(row.profile.last_seen_at ?? null);
     const initial = pinInitial(row.profile.full_name);
     const pinFill = getPinColorForPlan(row.subscriptionPlan);
@@ -692,7 +688,7 @@ function PartnerMapInner({
 
     const existing = ownPinMarkerRef.current;
     if (existing && ownPinMetaRef.current === visualKey) {
-      existing.setLngLat([obf.lng, obf.lat]);
+      existing.setLngLat([row.pt.lng, row.pt.lat]);
       const el = existing.getElement();
       el.style.zIndex = String(row.zIndex);
       setMarkerTooltip(
@@ -728,10 +724,10 @@ function PartnerMapInner({
     if (wrap) ownPinWrapRef.current = wrap;
 
     ownPinMarkerRef.current = new mmrgl.Marker({ element, anchor: "bottom" })
-      .setLngLat([obf.lng, obf.lat])
+      .setLngLat([row.pt.lng, row.pt.lat])
       .addTo(map);
     ownPinMetaRef.current = visualKey;
-  }, [ownPinRow, obfByUserId, mapReady, renderOwnPinSeparately, showHtmlPins]);
+  }, [ownPinRow, mapReady, renderOwnPinSeparately, showHtmlPins]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -759,10 +755,6 @@ function PartnerMapInner({
     }
 
     for (const row of sortedPoints) {
-      const obf = obfByUserId.get(row.pt.user_id) ?? {
-        lat: row.pt.lat,
-        lng: row.pt.lng,
-      };
       const online = isOnline(row.profile.last_seen_at ?? null);
       const initial = pinInitial(row.profile.full_name);
       const pinFill = getPinColorForPlan(row.subscriptionPlan);
@@ -786,7 +778,7 @@ function PartnerMapInner({
       const prevKey = markerMetaRef.current.get(row.pt.id);
 
       if (existing && prevKey === visualKey) {
-        existing.setLngLat([obf.lng, obf.lat]);
+        existing.setLngLat([row.pt.lng, row.pt.lat]);
         const el = existing.getElement();
         el.style.zIndex = String(row.zIndex);
         setMarkerTooltip(

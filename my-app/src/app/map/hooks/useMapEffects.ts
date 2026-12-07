@@ -21,7 +21,6 @@ import { fetchProfileForMapById } from "@/services/profileService";
 import type { MobileMainTab } from "@/components/MainMobileNav";
 import type { ChatListItem } from "@my-startup/chat";
 import type { Profile, CurrentUser } from "@/types";
-import type { PaywallIntentContext } from "@/lib/paywallIntent";
 
 export type MapEffectsDeps = {
   router: AppRouterInstance;
@@ -36,7 +35,7 @@ export type MapEffectsDeps = {
   openChatWithProfile: (
     profile: Profile,
     opts?: { knownChatId?: string },
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   openSupportChat: () => Promise<void>;
   openProfileOverlay: (profile: Profile) => boolean;
   setPaymentToast: React.Dispatch<
@@ -50,7 +49,6 @@ export type MapEffectsDeps = {
   >;
   paywallResumeHandledRef: React.MutableRefObject<boolean>;
   paymentSuccessHandledRef: React.MutableRefObject<boolean>;
-  openPaywallDrawer: (ctx: PaywallIntentContext) => void;
   setMobileTab: (tab: MobileMainTab) => void;
   setWelcomeBannerVisible: React.Dispatch<React.SetStateAction<boolean>>;
 };
@@ -73,7 +71,6 @@ export function useMapEffects(deps: MapEffectsDeps) {
     setPaymentToast,
     paywallResumeHandledRef,
     paymentSuccessHandledRef,
-    openPaywallDrawer,
     setMobileTab,
     setWelcomeBannerVisible,
   } = deps;
@@ -271,19 +268,17 @@ export function useMapEffects(deps: MapEffectsDeps) {
     ) {
       paywallResumeHandledRef.current = true;
       const target = profiles.find((p) => p.id === writeProfileId);
-      if (
-        !canSendDirectMessages(currentUser.subscriptionPlan) &&
-        target
-      ) {
-        openPaywallDrawer({
-          intent: "dm",
-          profileId: target.id,
-          profileName: target.full_name,
-          profileRole: target.role_title ?? target.city,
-        });
-      } else if (canSendDirectMessages(currentUser.subscriptionPlan) && target) {
+      if (target) {
+        const hasExistingChat = chatList.some(
+          (x) => x.profile.id === target.id && x.chatId,
+        );
+        const canStartNewDm = isPaidGateMode()
+          ? currentUser.isPro
+          : canSendDirectMessages(currentUser.subscriptionPlan);
+        // openChatWithProfile откроет существующий диалог,
+        // а для Free без диалога покажет PaywallDrawer.
         void openChatWithProfile(target);
-        setMobileTab("my-chats");
+        if (hasExistingChat || canStartNewDm) setMobileTab("my-chats");
       }
       clearPaywallQueryParams();
     }
@@ -291,7 +286,7 @@ export function useMapEffects(deps: MapEffectsDeps) {
     currentUser,
     loading,
     profiles,
-    openPaywallDrawer,
+    chatList,
     openChatWithProfile,
     setMobileTab,
     setPaymentToast,
